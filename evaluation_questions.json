@@ -1,0 +1,35 @@
+
+[
+    {
+        "question": "What is KNN?",
+        "relevant_keywords": [
+            "nearest neighbors",
+            "classification",
+            "regression"
+        ]
+    },
+    {
+        "question": "What is KNN classification?",
+        "relevant_keywords": [
+            "majority voting",
+            "class label",
+            "classification"
+        ]
+    },
+    {
+        "question": "What is KNN regression?",
+        "relevant_keywords": [
+            "average",
+            "continuous",
+            "regression"
+        ]
+    },
+    {
+        "question": "What is linear regression?",
+        "relevant_keywords": [
+            "linear regression",
+            "prediction",
+            "relationship"
+        ]
+    }
+]
