@@ -1,4 +1,5 @@
 import hashlib
+import html
 import json
 import time
 import uuid
@@ -32,12 +33,12 @@ from src.generation.llm import generate_answer
 
 
 # ============================================================
-# 1. APPLICATION CONFIGURATION
+# 1. APPLICATION CONFIGURATION & BLUE TECH DESIGN SYSTEM
 # ============================================================
 
 st.set_page_config(
-    page_title="RAG Simulation System",
-    page_icon="🧠",
+    page_title="RAG Simulation — Intelligent Document Retrieval & Analysis",
+    page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -49,6 +50,849 @@ EVALUATION_QUESTIONS_PATH = Path("evaluation_questions.json")
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 VECTOR_DIR.mkdir(parents=True, exist_ok=True)
+
+THEME_TOKENS = {
+    "light": {
+        "bg_main": "#F5F8FF",
+        "bg_gradient": "radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.06) 0%, rgba(245, 248, 255, 0) 48%), #F5F8FF",
+        "surface": "#FFFFFF",
+        "surface_alt": "#EEF3FC",
+        "alert_bg": "#EBF2FF",
+        "sidebar_bg": "#FFFFFF",
+        "header_bg": "rgba(245, 248, 255, 0.92)",
+        "text_primary": "#172033",
+        "text_secondary": "#334155",
+        "text_muted": "#475569",
+        "border": "#DCE4F5",
+        "border_strong": "#B8C8E8",
+        "primary": "#2563EB",
+        "electric": "#3B82F6",
+        "cyan": "#0369A1",
+        "accent_gradient": "linear-gradient(135deg, #2563EB 0%, #3B82F6 60%, #06B6D4 100%)",
+        "focus_ring": "rgba(37, 99, 235, 0.16)",
+        "shadow_card": "0 4px 18px rgba(11, 18, 32, 0.04), 0 1px 3px rgba(11, 18, 32, 0.03)",
+        "shadow_hover": "0 10px 26px rgba(37, 99, 235, 0.10), 0 2px 6px rgba(11, 18, 32, 0.04)",
+        "code_bg": "#E6EEFC",
+        "badge_ready_bg": "rgba(6, 182, 212, 0.14)",
+        "badge_ready_border": "rgba(6, 182, 212, 0.40)",
+        "badge_ready_text": "#0E7490",
+        "badge_off_bg": "rgba(239, 68, 68, 0.12)",
+        "badge_off_border": "rgba(239, 68, 68, 0.35)",
+        "badge_off_text": "#B91C1C",
+        "dot_ready": "#06B6D4",
+        "dot_off": "#EF4444",
+        "plot_bg": "#FFFFFF",
+        "plot_grid": "#E8EFFB",
+        "plot_bar": "#2563EB",
+        "plot_line": "#3B82F6",
+        "plot_marker": "#06B6D4",
+        "hover_bg": "#111C33",
+        "hover_fg": "#FFFFFF"
+    },
+    "dark": {
+        "bg_main": "#0B1220",
+        "bg_gradient": "radial-gradient(circle at 15% 0%, rgba(59, 130, 246, 0.12) 0%, rgba(11, 18, 32, 0) 50%), #0B1220",
+        "surface": "#111C33",
+        "surface_alt": "#162442",
+        "alert_bg": "#152544",
+        "sidebar_bg": "#0E172A",
+        "header_bg": "rgba(11, 18, 32, 0.92)",
+        "text_primary": "#F8FAFC",
+        "text_secondary": "#E2E8F0",
+        "text_muted": "#CBD5E1",
+        "border": "#223454",
+        "border_strong": "#334C78",
+        "primary": "#2563EB",
+        "electric": "#3B82F6",
+        "cyan": "#38BDF8",
+        "accent_gradient": "linear-gradient(135deg, #2563EB 0%, #3B82F6 58%, #06B6D4 100%)",
+        "focus_ring": "rgba(59, 130, 246, 0.25)",
+        "shadow_card": "0 6px 22px rgba(0, 0, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.2)",
+        "shadow_hover": "0 12px 28px rgba(37, 99, 235, 0.22), 0 2px 8px rgba(0, 0, 0, 0.3)",
+        "code_bg": "#1B2D50",
+        "badge_ready_bg": "rgba(6, 182, 212, 0.18)",
+        "badge_ready_border": "rgba(6, 182, 212, 0.45)",
+        "badge_ready_text": "#67E8F9",
+        "badge_off_bg": "rgba(248, 113, 113, 0.18)",
+        "badge_off_border": "rgba(248, 113, 113, 0.42)",
+        "badge_off_text": "#FECACA",
+        "dot_ready": "#22D3EE",
+        "dot_off": "#F87171",
+        "plot_bg": "#111C33",
+        "plot_grid": "#1C2C49",
+        "plot_bar": "#3B82F6",
+        "plot_line": "#3B82F6",
+        "plot_marker": "#06B6D4",
+        "hover_bg": "#0B1220",
+        "hover_fg": "#F8FAFC"
+    }
+}
+
+
+def get_theme_tokens() -> dict:
+    mode = st.session_state.get("theme_mode", "light")
+    return THEME_TOKENS.get(mode, THEME_TOKENS["light"])
+
+
+def inject_blue_tech_styles():
+    """Apply high-contrast Blue Technology AI SaaS styling for Light and Dark modes."""
+    t = get_theme_tokens()
+    st.markdown(
+        f"""
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        :root {{
+            --bg-main: {t["bg_main"]};
+            --surface: {t["surface"]};
+            --surface-alt: {t["surface_alt"]};
+            --text-primary: {t["text_primary"]};
+            --text-secondary: {t["text_secondary"]};
+            --border-color: {t["border"]};
+            --primary-blue: {t["primary"]};
+            --electric-blue: {t["electric"]};
+            --cyan-accent: {t["cyan"]};
+        }}
+
+        html, body, [class*="css"] {{
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: {t["text_primary"]};
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }}
+
+        .stApp {{
+            background: {t["bg_gradient"]};
+            color: {t["text_primary"]};
+        }}
+
+        header[data-testid="stHeader"] {{
+            background-color: {t["header_bg"]};
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid {t["border"]};
+        }}
+
+        header[data-testid="stHeader"] button,
+        header[data-testid="stHeader"] svg {{
+            color: {t["text_primary"]} !important;
+            fill: {t["text_primary"]} !important;
+        }}
+
+        .main .block-container {{
+            max-width: 1260px;
+            padding-top: 2rem;
+            padding-bottom: 4rem;
+            padding-left: 2.5rem;
+            padding-right: 2.5rem;
+        }}
+
+        @media (max-width: 768px) {{
+            .main .block-container {{
+                padding-left: 1.15rem;
+                padding-right: 1.15rem;
+                padding-top: 1.35rem;
+            }}
+        }}
+
+        /* High-Contrast Typography Across All Containers, States & Translated Nodes */
+        h1, h2, h3, h4, h5, h6 {{
+            color: {t["text_primary"]} !important;
+            letter-spacing: -0.02em !important;
+            opacity: 1 !important;
+        }}
+
+        h2 {{
+            font-size: 1.22rem !important;
+            font-weight: 600 !important;
+            margin-top: 1.1rem !important;
+        }}
+
+        h3 {{
+            font-size: 1.04rem !important;
+            font-weight: 600 !important;
+        }}
+
+        [data-testid="stMarkdownContainer"],
+        [data-testid="stMarkdownContainer"] p,
+        [data-testid="stMarkdownContainer"] li,
+        [data-testid="stMarkdownContainer"] span,
+        [data-testid="stMarkdownContainer"] strong,
+        [data-testid="stMarkdownContainer"] em,
+        [data-testid="stMarkdownContainer"] font,
+        [data-testid="stWidgetLabel"],
+        [data-testid="stWidgetLabel"] p,
+        [data-testid="stWidgetLabel"] label,
+        [data-testid="stWidgetLabel"] span,
+        [data-testid="stWidgetLabel"] font,
+        label,
+        .stMarkdown {{
+            color: {t["text_primary"]} !important;
+            opacity: 1 !important;
+            line-height: 1.58;
+        }}
+
+        .stCaption,
+        [data-testid="stCaptionContainer"],
+        [data-testid="stCaptionContainer"] p,
+        [data-testid="stCaptionContainer"] span,
+        [data-testid="stCaptionContainer"] font,
+        small {{
+            color: {t["text_secondary"]} !important;
+            opacity: 1 !important;
+        }}
+
+        hr {{
+            border: none !important;
+            border-top: 1px solid {t["border"]} !important;
+            margin: 1.5rem 0 !important;
+        }}
+
+        /* Sidebar */
+        section[data-testid="stSidebar"] {{
+            background-color: {t["sidebar_bg"]} !important;
+            border-right: 1px solid {t["border"]} !important;
+        }}
+
+        section[data-testid="stSidebar"] > div {{
+            padding-top: 1.35rem;
+            padding-left: 1.1rem;
+            padding-right: 1.1rem;
+            padding-bottom: 1rem;
+        }}
+
+        section[data-testid="stSidebar"] div[data-baseweb="select"] > div {{
+            background-color: {t["surface"]} !important;
+            border: 1px solid {t["border_strong"]} !important;
+            border-radius: 10px !important;
+            color: {t["text_primary"]} !important;
+            font-weight: 500 !important;
+        }}
+
+        /* Selectbox & Dropdown Menu Readability */
+        div[data-baseweb="select"] span,
+        div[data-baseweb="select"] div,
+        div[data-baseweb="select"] font,
+        div[data-baseweb="select"] svg {{
+            color: {t["text_primary"]} !important;
+            fill: {t["text_primary"]} !important;
+            opacity: 1 !important;
+        }}
+
+        ul[role="listbox"],
+        div[data-baseweb="popover"] > div {{
+            background-color: {t["surface"]} !important;
+            border: 1px solid {t["border_strong"]} !important;
+            color: {t["text_primary"]} !important;
+        }}
+
+        li[role="option"] {{
+            color: {t["text_primary"]} !important;
+            background-color: {t["surface"]} !important;
+        }}
+
+        li[role="option"]:hover,
+        li[role="option"][aria-selected="true"] {{
+            background-color: {t["surface_alt"]} !important;
+            color: {t["text_primary"]} !important;
+        }}
+
+        /* Metric Cards */
+        div[data-testid="stMetric"] {{
+            background-color: {t["surface"]};
+            border: 1px solid {t["border"]};
+            border-radius: 12px;
+            padding: 1.1rem 1.25rem;
+            box-shadow: {t["shadow_card"]};
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }}
+
+        div[data-testid="stMetric"]:hover {{
+            transform: translateY(-2px);
+            border-color: {t["electric"]};
+            box-shadow: {t["shadow_hover"]};
+        }}
+
+        div[data-testid="stMetric"] label[data-testid="stMetricLabel"],
+        div[data-testid="stMetric"] label[data-testid="stMetricLabel"] p,
+        div[data-testid="stMetric"] label[data-testid="stMetricLabel"] font {{
+            font-size: 0.72rem !important;
+            font-weight: 600 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.08em !important;
+            color: {t["text_secondary"]} !important;
+            opacity: 1 !important;
+        }}
+
+        div[data-testid="stMetric"] div[data-testid="stMetricValue"],
+        div[data-testid="stMetric"] div[data-testid="stMetricValue"] div,
+        div[data-testid="stMetric"] div[data-testid="stMetricValue"] font {{
+            font-size: 1.55rem !important;
+            font-weight: 700 !important;
+            color: {t["text_primary"]} !important;
+            letter-spacing: -0.025em !important;
+            opacity: 1 !important;
+        }}
+
+        section[data-testid="stSidebar"] div[data-testid="stMetric"] {{
+            background-color: {t["surface_alt"]};
+            padding: 0.72rem 0.9rem;
+            border-radius: 10px;
+            box-shadow: none;
+        }}
+
+        section[data-testid="stSidebar"] div[data-testid="stMetric"]:hover {{
+            transform: none;
+            box-shadow: none;
+        }}
+
+        section[data-testid="stSidebar"] div[data-testid="stMetric"] div[data-testid="stMetricValue"],
+        section[data-testid="stSidebar"] div[data-testid="stMetric"] div[data-testid="stMetricValue"] div {{
+            font-size: 1.2rem !important;
+        }}
+
+        /* Primary & Secondary Buttons */
+        button[kind="primary"],
+        .stButton > button[data-testid="baseButton-primary"] {{
+            background: {t["accent_gradient"]} !important;
+            color: #FFFFFF !important;
+            border: none !important;
+            border-radius: 10px !important;
+            font-weight: 600 !important;
+            font-size: 0.88rem !important;
+            padding: 0.55rem 1.2rem !important;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25) !important;
+            transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease !important;
+        }}
+
+        button[kind="primary"] p,
+        button[kind="primary"] span,
+        button[kind="primary"] font,
+        .stButton > button[data-testid="baseButton-primary"] p,
+        .stButton > button[data-testid="baseButton-primary"] span,
+        .stButton > button[data-testid="baseButton-primary"] font {{
+            color: #FFFFFF !important;
+            opacity: 1 !important;
+        }}
+
+        button[kind="primary"]:hover,
+        .stButton > button[data-testid="baseButton-primary"]:hover {{
+            transform: translateY(-1px) !important;
+            filter: brightness(1.06) !important;
+            box-shadow: 0 6px 18px rgba(59, 130, 246, 0.35) !important;
+        }}
+
+        button[kind="secondary"],
+        .stButton > button[data-testid="baseButton-secondary"],
+        .stDownloadButton > button {{
+            background-color: {t["surface"]} !important;
+            color: {t["text_primary"]} !important;
+            border: 1px solid {t["border_strong"]} !important;
+            border-radius: 10px !important;
+            font-weight: 500 !important;
+            font-size: 0.86rem !important;
+            padding: 0.5rem 1.1rem !important;
+            transition: all 0.15s ease !important;
+        }}
+
+        button[kind="secondary"] p,
+        button[kind="secondary"] span,
+        button[kind="secondary"] font,
+        .stButton > button[data-testid="baseButton-secondary"] p,
+        .stButton > button[data-testid="baseButton-secondary"] span,
+        .stButton > button[data-testid="baseButton-secondary"] font,
+        .stDownloadButton > button p,
+        .stDownloadButton > button span,
+        .stDownloadButton > button font {{
+            color: {t["text_primary"]} !important;
+            opacity: 1 !important;
+        }}
+
+        button[kind="secondary"]:hover,
+        .stButton > button[data-testid="baseButton-secondary"]:hover,
+        .stDownloadButton > button:hover {{
+            border-color: {t["electric"]} !important;
+            background-color: {t["surface_alt"]} !important;
+        }}
+
+        /* Small Corner Theme Toggle Button */
+        .corner-theme-btn .stButton > button {{
+            width: 1.9rem !important;
+            height: 1.9rem !important;
+            min-height: 1.9rem !important;
+            padding: 0 !important;
+            border-radius: 8px !important;
+            font-size: 0.85rem !important;
+            line-height: 1 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background-color: {t["surface_alt"]} !important;
+            border: 1px solid {t["border_strong"]} !important;
+        }}
+
+        /* Inputs, Textareas & Number Inputs (Including Disabled Textareas) */
+        .stTextInput > div > div > input,
+        .stTextArea > div > div > textarea,
+        .stNumberInput > div > div > input,
+        div[data-baseweb="select"] > div {{
+            background-color: {t["surface"]} !important;
+            border: 1px solid {t["border_strong"]} !important;
+            border-radius: 10px !important;
+            color: {t["text_primary"]} !important;
+            -webkit-text-fill-color: {t["text_primary"]} !important;
+            opacity: 1 !important;
+        }}
+
+        .stTextArea textarea:disabled,
+        .stTextArea textarea[disabled] {{
+            background-color: {t["surface_alt"]} !important;
+            color: {t["text_primary"]} !important;
+            -webkit-text-fill-color: {t["text_primary"]} !important;
+            opacity: 1 !important;
+        }}
+
+        .stTextInput input::placeholder,
+        .stTextArea textarea::placeholder {{
+            color: {t["text_muted"]} !important;
+            -webkit-text-fill-color: {t["text_muted"]} !important;
+            opacity: 1 !important;
+        }}
+
+        .stTextInput > div > div > input:focus,
+        .stTextArea > div > div > textarea:focus,
+        .stNumberInput > div > div > input:focus {{
+            border-color: {t["electric"]} !important;
+            box-shadow: 0 0 0 3px {t["focus_ring"]} !important;
+        }}
+
+        .stNumberInput button {{
+            color: {t["text_primary"]} !important;
+            background-color: {t["surface_alt"]} !important;
+        }}
+
+        /* Sliders */
+        div[data-baseweb="slider"] div[role="slider"] {{
+            background-color: {t["electric"]} !important;
+            border: 2px solid #FFFFFF !important;
+            box-shadow: 0 0 0 2px {t["primary"]} !important;
+        }}
+
+        div[data-testid="stSlider"] [data-testid="stTickBarMin"],
+        div[data-testid="stSlider"] [data-testid="stTickBarMax"],
+        div[data-testid="stSlider"] div,
+        div[data-testid="stSlider"] span,
+        div[data-testid="stSlider"] font {{
+            color: {t["text_primary"]} !important;
+            opacity: 1 !important;
+        }}
+
+        /* File Uploader */
+        section[data-testid="stFileUploaderDropzone"] {{
+            background-color: {t["surface"]} !important;
+            border: 1.5px dashed {t["border_strong"]} !important;
+            border-radius: 12px !important;
+            padding: 1.6rem !important;
+            transition: border-color 0.18s ease, background-color 0.18s ease;
+        }}
+
+        section[data-testid="stFileUploaderDropzone"] span,
+        section[data-testid="stFileUploaderDropzone"] small,
+        section[data-testid="stFileUploaderDropzone"] div,
+        section[data-testid="stFileUploaderDropzone"] font,
+        [data-testid="stFileUploaderFileName"] {{
+            color: {t["text_primary"]} !important;
+            opacity: 1 !important;
+        }}
+
+        section[data-testid="stFileUploaderDropzone"]:hover {{
+            border-color: {t["electric"]} !important;
+            background-color: {t["surface_alt"]} !important;
+        }}
+
+        /* Expanders */
+        details[data-testid="stExpander"] {{
+            background-color: {t["surface"]} !important;
+            border: 1px solid {t["border"]} !important;
+            border-radius: 12px !important;
+            box-shadow: {t["shadow_card"]} !important;
+            margin-bottom: 0.65rem !important;
+            overflow: hidden;
+            transition: border-color 0.18s ease;
+        }}
+
+        details[data-testid="stExpander"]:hover {{
+            border-color: {t["border_strong"]} !important;
+        }}
+
+        details[data-testid="stExpander"] summary,
+        details[data-testid="stExpander"] summary p,
+        details[data-testid="stExpander"] summary span,
+        details[data-testid="stExpander"] summary font,
+        details[data-testid="stExpander"] summary svg {{
+            font-weight: 500 !important;
+            color: {t["text_primary"]} !important;
+            fill: {t["text_primary"]} !important;
+            opacity: 1 !important;
+        }}
+
+        details[data-testid="stExpander"] summary {{
+            padding: 0.82rem 1.05rem !important;
+        }}
+
+        /* Alerts (Solid High-Contrast Fill + Crisp Text) */
+        div[data-testid="stAlert"],
+        div[data-testid="stAlert"] > div {{
+            background-color: {t["alert_bg"]} !important;
+            border: 1px solid {t["border_strong"]} !important;
+            border-left: 4px solid {t["electric"]} !important;
+            border-radius: 10px !important;
+            color: {t["text_primary"]} !important;
+            opacity: 1 !important;
+        }}
+
+        div[data-testid="stAlert"] p,
+        div[data-testid="stAlert"] span,
+        div[data-testid="stAlert"] div,
+        div[data-testid="stAlert"] font,
+        div[data-testid="stAlert"] svg {{
+            color: {t["text_primary"]} !important;
+            opacity: 1 !important;
+        }}
+
+        /* Dataframes */
+        div[data-testid="stDataFrame"] {{
+            background-color: {t["surface"]} !important;
+            border: 1px solid {t["border"]} !important;
+            border-radius: 12px !important;
+            padding: 0.25rem !important;
+            box-shadow: {t["shadow_card"]} !important;
+        }}
+
+        /* Chat Messages & Input */
+        div[data-testid="stChatMessage"] {{
+            background-color: {t["surface"]} !important;
+            border: 1px solid {t["border"]} !important;
+            border-radius: 12px !important;
+            padding: 1.05rem 1.25rem !important;
+            margin-bottom: 0.8rem !important;
+            box-shadow: {t["shadow_card"]} !important;
+        }}
+
+        div[data-testid="stChatMessage"] p,
+        div[data-testid="stChatMessage"] li,
+        div[data-testid="stChatMessage"] span,
+        div[data-testid="stChatMessage"] font {{
+            color: {t["text_primary"]} !important;
+            opacity: 1 !important;
+        }}
+
+        div[data-testid="stChatInput"] > div {{
+            background-color: {t["surface"]} !important;
+            border: 1px solid {t["border_strong"]} !important;
+            border-radius: 12px !important;
+        }}
+
+        div[data-testid="stChatInput"] textarea {{
+            color: {t["text_primary"]} !important;
+            -webkit-text-fill-color: {t["text_primary"]} !important;
+        }}
+
+        div[data-testid="stChatInput"] textarea::placeholder {{
+            color: {t["text_muted"]} !important;
+            -webkit-text-fill-color: {t["text_muted"]} !important;
+        }}
+
+        div[data-testid="stChatInput"] > div:focus-within {{
+            border-color: {t["electric"]} !important;
+            box-shadow: 0 0 0 3px {t["focus_ring"]} !important;
+        }}
+
+        /* Custom Blue Tech UI Components */
+        .bt-top-bar {{
+            background-color: {t["surface"]};
+            border: 1px solid {t["border"]};
+            border-radius: 14px;
+            padding: 1.35rem 1.6rem;
+            margin-bottom: 1.5rem;
+            box-shadow: {t["shadow_card"]};
+            position: relative;
+            overflow: hidden;
+        }}
+
+        .bt-top-bar::before {{
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: {t["accent_gradient"]};
+        }}
+
+        .bt-kicker {{
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: {t["cyan"]} !important;
+            margin-bottom: 0.35rem;
+        }}
+
+        .bt-page-title {{
+            font-size: 1.85rem;
+            font-weight: 700;
+            color: {t["text_primary"]} !important;
+            line-height: 1.2;
+            letter-spacing: -0.025em;
+            margin: 0 0 0.35rem 0;
+        }}
+
+        .bt-page-desc {{
+            font-size: 0.94rem;
+            color: {t["text_secondary"]} !important;
+            margin: 0;
+            max-width: 820px;
+        }}
+
+        .bt-brand-box {{
+            background: {t["surface_alt"]};
+            border: 1px solid {t["border"]};
+            border-radius: 12px;
+            padding: 0.9rem 1rem;
+            margin-bottom: 1rem;
+        }}
+
+        .bt-brand-name {{
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: {t["text_primary"]} !important;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }}
+
+        .bt-brand-sub {{
+            font-size: 0.76rem;
+            color: {t["text_secondary"]} !important;
+            margin-top: 0.2rem;
+        }}
+
+        .bt-card {{
+            background-color: {t["surface"]};
+            border: 1px solid {t["border"]};
+            border-radius: 12px;
+            padding: 1.1rem 1.2rem;
+            box-shadow: {t["shadow_card"]};
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }}
+
+        .bt-card:hover {{
+            transform: translateY(-2px);
+            border-color: {t["electric"]};
+            box-shadow: {t["shadow_hover"]};
+        }}
+
+        .bt-stage-tag {{
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: {t["electric"]} !important;
+            margin-bottom: 0.28rem;
+        }}
+
+        .bt-stage-name {{
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: {t["text_primary"]} !important;
+            margin-bottom: 0.25rem;
+        }}
+
+        .bt-stage-text {{
+            font-size: 0.84rem;
+            color: {t["text_secondary"]} !important;
+            line-height: 1.48;
+        }}
+
+        .bt-status-pill {{
+            display: inline-flex;
+            align-items: center;
+            gap: 0.36rem;
+            padding: 0.24rem 0.62rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }}
+
+        .bt-status-ready {{
+            background-color: {t["badge_ready_bg"]};
+            border: 1px solid {t["badge_ready_border"]};
+            color: {t["badge_ready_text"]} !important;
+        }}
+
+        .bt-status-off {{
+            background-color: {t["badge_off_bg"]};
+            border: 1px solid {t["badge_off_border"]};
+            color: {t["badge_off_text"]} !important;
+        }}
+
+        .bt-dot-ready {{
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: {t["dot_ready"]};
+            display: inline-block;
+            flex-shrink: 0;
+        }}
+
+        .bt-dot-off {{
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: {t["dot_off"]};
+            display: inline-block;
+            flex-shrink: 0;
+        }}
+
+        .bt-info-row {{
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.48rem 0;
+            border-bottom: 1px solid {t["border"]};
+            font-size: 0.82rem;
+        }}
+
+        .bt-info-row:last-child {{
+            border-bottom: none;
+        }}
+
+        .bt-info-label {{
+            color: {t["text_secondary"]} !important;
+            flex-shrink: 0;
+        }}
+
+        .bt-info-val {{
+            color: {t["text_primary"]} !important;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-align: right;
+            word-break: break-word;
+        }}
+
+        .bt-answer-box {{
+            background-color: {t["surface"]};
+            border: 1px solid {t["border_strong"]};
+            border-left: 4px solid {t["electric"]};
+            border-radius: 12px;
+            padding: 1.25rem 1.45rem;
+            box-shadow: {t["shadow_card"]};
+            color: {t["text_primary"]} !important;
+            font-size: 0.96rem;
+            line-height: 1.65;
+        }}
+
+        code {{
+            background-color: {t["code_bg"]} !important;
+            color: {t["text_primary"]} !important;
+            font-family: 'JetBrains Mono', monospace !important;
+            padding: 0.14rem 0.4rem !important;
+            border-radius: 5px !important;
+            font-size: 0.82em !important;
+            opacity: 1 !important;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def render_page_header(kicker: str, title: str, subtitle: str, index_ready: bool):
+    """Render a consistent top navigation header with title, description, and status pill."""
+    t = get_theme_tokens()
+    pill_html = (
+        '<span class="bt-status-pill bt-status-ready"><span class="bt-dot-ready"></span>FAISS Ready</span>'
+        if index_ready
+        else '<span class="bt-status-pill bt-status-off"><span class="bt-dot-off"></span>Index Not Ready</span>'
+    )
+    st.markdown(
+        f"""
+        <div class="bt-top-bar">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap;">
+                <div>
+                    <div class="bt-kicker">
+                        <span style="width:6px; height:6px; border-radius:50%; background:{t["cyan"]}; display:inline-block;"></span>
+                        <span>{html.escape(kicker)}</span>
+                    </div>
+                    <h1 class="bt-page-title">{html.escape(title)}</h1>
+                    <p class="bt-page-desc">{html.escape(subtitle)}</p>
+                </div>
+                <div style="padding-top:0.15rem;">
+                    {pill_html}
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def apply_blue_tech_plotly_theme(fig):
+    """Style Plotly charts consistently for active Light or Dark mode."""
+    t = get_theme_tokens()
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor=t["plot_bg"],
+        font=dict(
+            family="Inter, -apple-system, sans-serif",
+            color=t["text_primary"],
+            size=12
+        ),
+        title=dict(
+            font=dict(
+                family="Inter, sans-serif",
+                size=14,
+                color=t["text_primary"]
+            ),
+            x=0.01,
+            xanchor="left"
+        ),
+        margin=dict(l=24, r=24, t=48, b=32),
+        xaxis=dict(
+            showgrid=False,
+            linecolor=t["border"],
+            tickfont=dict(color=t["text_secondary"], size=11),
+            title_font=dict(color=t["text_primary"], size=12)
+        ),
+        yaxis=dict(
+            showgrid=True,
+            gridcolor=t["plot_grid"],
+            zerolinecolor=t["border"],
+            tickfont=dict(color=t["text_secondary"], size=11),
+            title_font=dict(color=t["text_primary"], size=12)
+        ),
+        hoverlabel=dict(
+            bgcolor=t["hover_bg"],
+            font_color=t["hover_fg"],
+            font_family="Inter, sans-serif"
+        )
+    )
+    fig.update_traces(
+        marker_color=t["plot_bar"],
+        marker_line_color=t["cyan"],
+        marker_line_width=1,
+        selector=dict(type="bar")
+    )
+    fig.update_traces(
+        line=dict(color=t["plot_line"], width=2.4),
+        marker=dict(color=t["plot_marker"], size=7, line=dict(color=t["text_primary"], width=1)),
+        selector=dict(type="scatter")
+    )
+    return fig
 
 
 # ============================================================
@@ -70,7 +914,8 @@ def initialize_session_state():
         "last_simulation": None,
         "documents_loaded": False,
         "experiment_history_loaded": False,
-        "retrieval_evaluation_results": None
+        "retrieval_evaluation_results": None,
+        "theme_mode": "light"
     }
 
     for key, value in defaults.items():
@@ -175,6 +1020,7 @@ def invalidate_vector_store():
 
 
 initialize_session_state()
+inject_blue_tech_styles()
 
 
 # ============================================================
@@ -452,20 +1298,18 @@ def show_sources(sources):
 
     for source in sources:
 
+        sim_val = float(source["similarity"])
         with st.expander(
-            f"Rank {source.get('rank', '?')} — "
-            f"{source['document_name']} "
-            f"(Similarity: {source['similarity']:.4f})"
+            f"Rank #{source.get('rank', '?')}  ·  "
+            f"{source['document_name']}  ·  "
+            f"Similarity: {sim_val:.4f}"
         ):
-
+            st.progress(min(max(sim_val, 0.0), 1.0))
             st.write(source["text"])
 
             st.caption(
-                f"Chunk number: {source['chunk_index']}"
-            )
-
-            st.caption(
-                f"Characters: {source['character_count']}"
+                f"Chunk index: {source['chunk_index']}  |  "
+                f"Characters: {source['character_count']:,}"
             )
 
 
@@ -522,6 +1366,7 @@ def show_pipeline_metrics(result):
         title="Execution time by RAG stage",
         text_auto=".4f"
     )
+    fig = apply_blue_tech_plotly_theme(fig)
 
     st.plotly_chart(fig, use_container_width=True)
 
@@ -576,6 +1421,7 @@ def show_all_similarity_scores(result):
         source["chunk_id"]
         for source in result["sources"]
     }
+    threshold = float(result.get("similarity_threshold", 0.0))
 
     for score, position in zip(scores[0], indices[0]):
 
@@ -583,16 +1429,20 @@ def show_all_similarity_scores(result):
             continue
 
         item = st.session_state.metadata[int(position)]
+        score_val = float(score)
+        in_topk = item["chunk_id"] in selected_chunk_ids
+        status_label = (
+            "Accepted (Top-K & Threshold)"
+            if in_topk
+            else ("Below Threshold" if score_val < threshold else "Not Selected in Top-K")
+        )
 
         rows.append({
             "Document": item["document_name"],
             "Chunk": item["chunk_index"],
-            "Similarity score": round(float(score), 4),
-            "Selected in Top-K": (
-                "Yes"
-                if item["chunk_id"] in selected_chunk_ids
-                else "No"
-            )
+            "Similarity score": round(score_val, 4),
+            "Selected in Top-K": "Yes" if in_topk else "No",
+            "Status": status_label
         })
 
     st.subheader("Similarity scores for all chunks")
@@ -615,10 +1465,23 @@ def show_all_similarity_scores(result):
 # 5. SIDEBAR NAVIGATION
 # ============================================================
 
-st.sidebar.title("🧠 RAG Simulation")
-
-st.sidebar.caption(
-    "Retrieval-Augmented Generation — Simulation System"
+st.sidebar.markdown(
+    """
+    <div class="bt-brand-box">
+        <div style="display:flex; align-items:center; gap:0.65rem;">
+            <svg width="30" height="30" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="32" height="32" rx="8" fill="#111C33" stroke="#3B82F6" stroke-width="1.4"/>
+                <path d="M9 11.5H23M9 16H19M9 20.5H15.5" stroke="#3B82F6" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="22.5" cy="20.5" r="3" fill="#06B6D4"/>
+            </svg>
+            <div>
+                <div class="bt-brand-name">RAG Simulation</div>
+                <div class="bt-brand-sub">Intelligent Document Retrieval &amp; Analysis</div>
+            </div>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True
 )
 
 pages = [
@@ -633,9 +1496,22 @@ pages = [
     "Performance Evaluation"
 ]
 
+PAGE_LABELS = {
+    "Dashboard": "◈  Dashboard",
+    "Document Management": "📄  Document Management",
+    "Chunking Simulation": "✂️  Chunking Simulation",
+    "Embedding Generation": "🧬  Embedding Generation",
+    "Vector Database": "🗄️  Vector Database",
+    "Advanced Retrieval": "🔎  Advanced Retrieval",
+    "RAG Pipeline Simulation": "⚙️  RAG Pipeline Simulation",
+    "Chat Interface": "💬  Chat Interface",
+    "Performance Evaluation": "📈  Performance Evaluation"
+}
+
 selected_page = st.sidebar.selectbox(
-    "Navigate",
-    pages
+    "Navigation",
+    pages,
+    format_func=lambda page: PAGE_LABELS.get(page, page)
 )
 
 st.sidebar.divider()
@@ -657,17 +1533,30 @@ database_ready = (
     and st.session_state.index.ntotal > 0
 )
 
-st.sidebar.write(
-    "Vector database:",
-    "🟢 Ready" if database_ready else "🔴 Not ready"
+status_badge_html = (
+    '<span class="bt-status-pill bt-status-ready"><span class="bt-dot-ready"></span>Ready</span>'
+    if database_ready
+    else '<span class="bt-status-pill bt-status-off"><span class="bt-dot-off"></span>Not ready</span>'
 )
 
-st.sidebar.caption(
-    f"Embedding model: {MODEL_NAME}"
-)
-
-st.sidebar.caption(
-    "LLM: qwen2.5:3b"
+st.sidebar.markdown(
+    f"""
+    <div class="bt-card" style="padding:0.75rem 0.9rem; margin-top:0.5rem;">
+        <div class="bt-info-row">
+            <span class="bt-info-label">Vector database</span>
+            <span>{status_badge_html}</span>
+        </div>
+        <div class="bt-info-row">
+            <span class="bt-info-label">Embedding model</span>
+            <span class="bt-info-val">{html.escape(str(MODEL_NAME).split('/')[-1])}</span>
+        </div>
+        <div class="bt-info-row">
+            <span class="bt-info-label">LLM</span>
+            <span class="bt-info-val">qwen2.5:3b</span>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True
 )
 
 
@@ -677,16 +1566,16 @@ st.sidebar.caption(
 
 if selected_page == "Dashboard":
 
-    st.title("🧠 RAG Simulation Dashboard")
-
-    st.write(
-        "Welcome to the Retrieval-Augmented Generation "
-        "simulation system. This application demonstrates "
-        "how documents are processed, converted into vectors, "
-        "retrieved, and used by a language model to generate answers."
+    render_page_header(
+        kicker="System Overview",
+        title="RAG Simulation System",
+        subtitle=(
+            "Welcome to the Retrieval-Augmented Generation simulation system. "
+            "Inspect how documents are processed, converted into vectors, retrieved, "
+            "and used by a language model to generate answers."
+        ),
+        index_ready=database_ready
     )
-
-    st.divider()
 
     col1, col2, col3, col4 = st.columns(4)
 
@@ -725,31 +1614,34 @@ if selected_page == "Dashboard":
         ("8", "LLM generation", "Generate an answer using Ollama.")
     ]
 
-    for number, name, description in stages:
-
-        with st.container(border=True):
-
-            col_a, col_b = st.columns([1, 8])
-
-            col_a.markdown(f"### {number}")
-
-            col_b.markdown(f"**{name}**")
-
-            col_b.write(description)
+    for row_idx in range(0, len(stages), 4):
+        row_cols = st.columns(4)
+        for col, (number, name, description) in zip(row_cols, stages[row_idx:row_idx + 4]):
+            with col:
+                st.markdown(
+                    f"""
+                    <div class="bt-card" style="margin-bottom:0.85rem;">
+                        <div class="bt-stage-tag">STAGE 0{html.escape(number)}</div>
+                        <div class="bt-stage-name">{html.escape(name)}</div>
+                        <div class="bt-stage-text">{html.escape(description)}</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
 
     st.divider()
 
     st.subheader("How to use the application")
 
     st.markdown("""
-    1. Upload documents in **Document Management**.
-    2. Explore how documents are divided in **Chunking Simulation**.
-    3. Generate embeddings in **Embedding Generation**.
-    4. Inspect the FAISS index in **Vector Database**.
-    5. Test Top-K retrieval in **Advanced Retrieval**.
-    6. Observe the complete process in **RAG Pipeline Simulation**.
-    7. Ask questions in **Chat Interface**.
-    8. Compare execution times in **Performance Evaluation**.
+1. Upload documents in **Document Management**.
+2. Explore how documents are divided in **Chunking Simulation**.
+3. Generate embeddings in **Embedding Generation**.
+4. Inspect the FAISS index in **Vector Database**.
+5. Test Top-K retrieval in **Advanced Retrieval**.
+6. Observe the complete process in **RAG Pipeline Simulation**.
+7. Ask questions in **Chat Interface**.
+8. Compare execution times in **Performance Evaluation**.
     """)
 
 
@@ -759,11 +1651,11 @@ if selected_page == "Dashboard":
 
 elif selected_page == "Document Management":
 
-    st.title("📁 Document Management")
-
-    st.write(
-        "Upload documents and extract their text before "
-        "processing them through the RAG system."
+    render_page_header(
+        kicker="Data Ingestion",
+        title="Document Management",
+        subtitle="Upload documents and extract their text before processing them through the RAG system.",
+        index_ready=database_ready
     )
 
     uploaded_files = st.file_uploader(
@@ -883,21 +1775,16 @@ elif selected_page == "Document Management":
             st.session_state.documents.items()
         ):
 
-            with st.expander(document["filename"]):
+            with st.expander(
+                f"{document['filename']}  ·  "
+                f"{len(document['chunks'])} chunks  ·  "
+                f"{document['size']:,} bytes"
+            ):
 
-                st.write(
-                    f"**File size:** {document['size']:,} bytes"
-                )
-
-                st.write(
-                    f"**Extracted characters:** "
-                    f"{len(document['text']):,}"
-                )
-
-                st.write(
-                    f"**Number of chunks:** "
-                    f"{len(document['chunks'])}"
-                )
+                m_col1, m_col2, m_col3 = st.columns(3)
+                m_col1.metric("File size", f"{document['size']:,} bytes")
+                m_col2.metric("Extracted characters", f"{len(document['text']):,}")
+                m_col3.metric("Number of chunks", len(document["chunks"]))
 
                 st.text_area(
                     "Extracted text preview",
@@ -930,11 +1817,11 @@ elif selected_page == "Document Management":
 
 elif selected_page == "Chunking Simulation":
 
-    st.title("✂️ Text Chunking Simulation")
-
-    st.write(
-        "Chunking divides a long document into smaller text "
-        "segments. Chunk size and overlap influence retrieval."
+    render_page_header(
+        kicker="Segmentation & Overlap",
+        title="Text Chunking Simulation",
+        subtitle="Chunking divides a long document into smaller text segments. Chunk size and overlap influence retrieval.",
+        index_ready=database_ready
     )
 
     if not st.session_state.documents:
@@ -1051,8 +1938,8 @@ elif selected_page == "Chunking Simulation":
             for chunk in selected_chunks:
 
                 with st.expander(
-                    f"Chunk {chunk['chunk_index'] + 1} "
-                    f"— {chunk['character_count']} characters"
+                    f"Chunk {chunk['chunk_index'] + 1}  ·  "
+                    f"{chunk['character_count']} characters"
                 ):
 
                     st.write(chunk["text"])
@@ -1069,11 +1956,11 @@ elif selected_page == "Chunking Simulation":
 
 elif selected_page == "Embedding Generation":
 
-    st.title("🔢 Embedding Generation")
-
-    st.write(
-        "Embeddings convert text into numerical vectors. "
-        "These vectors allow the system to compare semantic meaning."
+    render_page_header(
+        kicker="Dense Vectorization",
+        title="Embedding Generation",
+        subtitle="Embeddings convert text into numerical vectors. These vectors allow the system to compare semantic meaning.",
+        index_ready=database_ready
     )
 
     st.info(
@@ -1141,17 +2028,18 @@ elif selected_page == "Embedding Generation":
                     "Embeddings generated and FAISS database created."
                 )
 
-                st.metric(
+                m1, m2, m3 = st.columns(3)
+                m1.metric(
                     "Generation time",
                     format_time(elapsed)
                 )
 
-                st.metric(
+                m2.metric(
                     "Vector dimension",
                     embeddings.shape[1]
                 )
 
-                st.metric(
+                m3.metric(
                     "Generated vectors",
                     embeddings.shape[0]
                 )
@@ -1168,17 +2056,24 @@ elif selected_page == "Embedding Generation":
 
             st.subheader("Embedding information")
 
-            st.write(
-                f"**Vector count:** {st.session_state.index.ntotal}"
-            )
-
-            st.write(
-                f"**Vector dimension:** {st.session_state.index.d}"
-            )
-
-            st.write(
-                "**Similarity method:** Cosine similarity "
-                "(implemented using normalized vectors and inner product)."
+            st.markdown(
+                f"""
+                <div class="bt-card">
+                    <div class="bt-info-row">
+                        <span class="bt-info-label">Vector count</span>
+                        <span class="bt-info-val">{st.session_state.index.ntotal}</span>
+                    </div>
+                    <div class="bt-info-row">
+                        <span class="bt-info-label">Vector dimension</span>
+                        <span class="bt-info-val">{st.session_state.index.d}</span>
+                    </div>
+                    <div class="bt-info-row">
+                        <span class="bt-info-label">Similarity method</span>
+                        <span class="bt-info-val">Cosine similarity (normalized inner product)</span>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True
             )
 
 
@@ -1188,11 +2083,11 @@ elif selected_page == "Embedding Generation":
 
 elif selected_page == "Vector Database":
 
-    st.title("🗄️ FAISS Vector Database")
-
-    st.write(
-        "FAISS stores the document embeddings and allows "
-        "efficient similarity searches."
+    render_page_header(
+        kicker="Vector Index Store",
+        title="FAISS Vector Database",
+        subtitle="FAISS stores the document embeddings and allows efficient similarity searches.",
+        index_ready=database_ready
     )
 
     if st.button("Load saved vector database"):
@@ -1242,16 +2137,24 @@ elif selected_page == "Vector Database":
 
         st.subheader("Database files")
 
-        st.write(
-            f"FAISS index: `{INDEX_PATH}`"
-        )
-
-        st.write(
-            f"Metadata file: `{METADATA_PATH}`"
-        )
-
-        st.write(
-            f"Metadata entries: {len(st.session_state.metadata)}"
+        st.markdown(
+            f"""
+            <div class="bt-card">
+                <div class="bt-info-row">
+                    <span class="bt-info-label">FAISS index</span>
+                    <span class="bt-info-val">{html.escape(str(INDEX_PATH))}</span>
+                </div>
+                <div class="bt-info-row">
+                    <span class="bt-info-label">Metadata file</span>
+                    <span class="bt-info-val">{html.escape(str(METADATA_PATH))}</span>
+                </div>
+                <div class="bt-info-row">
+                    <span class="bt-info-label">Metadata entries</span>
+                    <span class="bt-info-val">{len(st.session_state.metadata)}</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
         )
 
         if st.session_state.metadata:
@@ -1282,11 +2185,11 @@ elif selected_page == "Vector Database":
 
 elif selected_page == "Advanced Retrieval":
 
-    st.title("🔍 Advanced Retrieval Simulation")
-
-    st.write(
-        "Test how the retriever finds the most relevant chunks "
-        "for a user query."
+    render_page_header(
+        kicker="Similarity Search",
+        title="Advanced Retrieval Simulation",
+        subtitle="Test how the retriever finds the most relevant chunks for a user query.",
+        index_ready=database_ready
     )
 
     if st.session_state.index is None:
@@ -1302,27 +2205,29 @@ elif selected_page == "Advanced Retrieval":
             placeholder="Example: What is artificial intelligence?"
         )
 
-        top_k = st.slider(
-            "Top-K",
-            min_value=1,
-            max_value=min(
-                10,
-                st.session_state.index.ntotal
-            ),
-            value=min(
-                3,
-                st.session_state.index.ntotal
+        r_col1, r_col2 = st.columns(2)
+        with r_col1:
+            top_k = st.slider(
+                "Top-K",
+                min_value=1,
+                max_value=min(
+                    10,
+                    st.session_state.index.ntotal
+                ),
+                value=min(
+                    3,
+                    st.session_state.index.ntotal
+                )
             )
-        )
-
-        similarity_threshold = st.slider(
-            "Similarity threshold",
-            min_value=0.0,
-            max_value=1.0,
-            value=0.30,
-            step=0.05,
-            help="Chunks below this similarity score are rejected."
-        )
+        with r_col2:
+            similarity_threshold = st.slider(
+                "Similarity threshold",
+                min_value=0.0,
+                max_value=1.0,
+                value=0.30,
+                step=0.05,
+                help="Chunks below this similarity score are rejected."
+            )
 
         if st.button(
             "Run retrieval",
@@ -1385,23 +2290,23 @@ elif selected_page == "Advanced Retrieval":
 
 elif selected_page == "RAG Pipeline Simulation":
 
-    st.title("⚙️ Complete RAG Pipeline Simulation")
-
-    st.write(
-        "This page simulates the complete RAG process, "
-        "from query embedding to final answer generation."
+    render_page_header(
+        kicker="End-to-End Trace",
+        title="Complete RAG Pipeline Simulation",
+        subtitle="This page simulates the complete RAG process, from query embedding to final answer generation.",
+        index_ready=database_ready
     )
 
     st.markdown("""
-    **Pipeline stages**
+**Pipeline stages**
 
-    1. User submits a question.
-    2. The question is converted into an embedding.
-    3. FAISS searches for similar document vectors.
-    4. The Top-K candidate chunks are selected.
-    5. A similarity threshold filters weak matches.
-    6. Accepted chunks are combined into context.
-    7. The LLM generates an answer using that context.
+1. User submits a question.
+2. The question is converted into an embedding.
+3. FAISS searches for similar document vectors.
+4. The Top-K candidate chunks are selected.
+5. A similarity threshold filters weak matches.
+6. Accepted chunks are combined into context.
+7. The LLM generates an answer using that context.
     """)
 
     st.divider()
@@ -1420,29 +2325,31 @@ elif selected_page == "RAG Pipeline Simulation":
             placeholder="Ask a question about your uploaded documents."
         )
 
-        top_k = st.slider(
-            "Number of retrieved chunks (Top-K)",
-            min_value=1,
-            max_value=min(
-                10,
-                st.session_state.index.ntotal
-            ),
-            value=min(
-                3,
-                st.session_state.index.ntotal
-            ),
-            key="simulation_top_k"
-        )
-
-        similarity_threshold = st.slider(
-            "Similarity threshold",
-            min_value=0.0,
-            max_value=1.0,
-            value=0.30,
-            step=0.05,
-            key="simulation_similarity_threshold",
-            help="Chunks below this similarity score are rejected before context construction."
-        )
+        s_col1, s_col2 = st.columns(2)
+        with s_col1:
+            top_k = st.slider(
+                "Number of retrieved chunks (Top-K)",
+                min_value=1,
+                max_value=min(
+                    10,
+                    st.session_state.index.ntotal
+                ),
+                value=min(
+                    3,
+                    st.session_state.index.ntotal
+                ),
+                key="simulation_top_k"
+            )
+        with s_col2:
+            similarity_threshold = st.slider(
+                "Similarity threshold",
+                min_value=0.0,
+                max_value=1.0,
+                value=0.30,
+                step=0.05,
+                key="simulation_similarity_threshold",
+                help="Chunks below this similarity score are rejected before context construction."
+            )
 
         if st.button(
             "▶ Run RAG simulation",
@@ -1529,7 +2436,10 @@ elif selected_page == "RAG Pipeline Simulation":
 
                 st.markdown("### Generated answer")
 
-                st.success(result["answer"])
+                st.markdown(
+                    f'<div class="bt-answer-box">{html.escape(result["answer"]).replace(chr(10), "<br>")}</div>',
+                    unsafe_allow_html=True
+                )
 
                 st.divider()
 
@@ -1552,12 +2462,11 @@ elif selected_page == "RAG Pipeline Simulation":
 
 elif selected_page == "Chat Interface":
 
-    st.title("💬 RAG Chat Interface")
-
-    st.write(
-        "Ask questions about your uploaded documents. "
-        "The system retrieves relevant information before "
-        "generating an answer."
+    render_page_header(
+        kicker="Conversational AI",
+        title="RAG Chat Interface",
+        subtitle="Ask questions about your uploaded documents. The system retrieves relevant information before generating an answer.",
+        index_ready=database_ready
     )
 
     if st.session_state.index is None:
@@ -1568,19 +2477,38 @@ elif selected_page == "Chat Interface":
 
     else:
 
-        top_k = st.slider(
-            "Number of context chunks (Top-K)",
-            min_value=1,
-            max_value=min(
-                10,
-                st.session_state.index.ntotal
-            ),
-            value=min(
-                3,
-                st.session_state.index.ntotal
-            ),
-            key="chat_top_k"
-        )
+        c_top1, c_top2 = st.columns([4, 1])
+        with c_top1:
+            top_k = st.slider(
+                "Number of context chunks (Top-K)",
+                min_value=1,
+                max_value=min(
+                    10,
+                    st.session_state.index.ntotal
+                ),
+                value=min(
+                    3,
+                    st.session_state.index.ntotal
+                ),
+                key="chat_top_k"
+            )
+        with c_top2:
+            st.markdown("<div style='height:1.6rem;'></div>", unsafe_allow_html=True)
+            if st.button("Clear chat history", use_container_width=True):
+                st.session_state.chat_history = []
+                st.rerun()
+
+        if not st.session_state.chat_history:
+            st.markdown(
+                """
+                <div class="bt-card" style="text-align:center; padding:1.75rem 1.25rem; margin-bottom:1rem;">
+                    <div class="bt-stage-tag">READY FOR QUERIES</div>
+                    <div class="bt-stage-name">Ask anything about your indexed documents</div>
+                    <div class="bt-stage-text">Responses include total execution latency and expandable source passages with similarity scores.</div>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
 
         for message in st.session_state.chat_history:
 
@@ -1641,11 +2569,6 @@ elif selected_page == "Chat Interface":
 
                     st.error(str(error))
 
-        if st.button("Clear chat history"):
-
-            st.session_state.chat_history = []
-            st.rerun()
-
 
 # ============================================================
 # PAGE 9: PERFORMANCE EVALUATION
@@ -1653,11 +2576,11 @@ elif selected_page == "Chat Interface":
 
 elif selected_page == "Performance Evaluation":
 
-    st.title("📊 Performance Evaluation")
-
-    st.write(
-        "Review saved RAG experiments and compare retrieval settings, "
-        "answer generation time, and the number of retrieved chunks."
+    render_page_header(
+        kicker="Telemetry & Benchmarks",
+        title="Performance Evaluation",
+        subtitle="Review saved RAG experiments and compare retrieval settings, answer generation time, and the number of retrieved chunks.",
+        index_ready=database_ready
     )
 
     history = st.session_state.query_history
@@ -1746,6 +2669,7 @@ elif selected_page == "Performance Evaluation":
             timing_df, x="Stage", y="Average time (seconds)",
             title="Average execution time by RAG stage", text_auto=".4f"
         )
+        fig = apply_blue_tech_plotly_theme(fig)
         st.plotly_chart(fig, use_container_width=True)
 
         st.subheader("Total execution time per experiment")
@@ -1758,6 +2682,7 @@ elif selected_page == "Performance Evaluation":
             title="RAG total execution time",
             labels={"total_time": "Total time (seconds)"}
         )
+        fig2 = apply_blue_tech_plotly_theme(fig2)
         st.plotly_chart(fig2, use_container_width=True)
 
         st.subheader("Effect of similarity threshold")
@@ -1778,6 +2703,7 @@ elif selected_page == "Performance Evaluation":
                 "average_retrieved_chunks": "Average retrieved chunks"
             }, text_auto=".2f"
         )
+        fig3 = apply_blue_tech_plotly_theme(fig3)
         st.plotly_chart(fig3, use_container_width=True)
 
         st.subheader("Experiment answers")
@@ -1876,6 +2802,7 @@ elif selected_page == "Performance Evaluation":
             range_y=[0, 1],
             text_auto=".3f"
         )
+        precision_chart = apply_blue_tech_plotly_theme(precision_chart)
         st.plotly_chart(precision_chart, use_container_width=True)
 
         with st.expander("Inspect chunk-level keyword matches"):
@@ -1899,11 +2826,23 @@ elif selected_page == "Performance Evaluation":
         )
 
 
-# FOOTER
+# ============================================================
+# FOOTER & SMALL CORNER THEME TOGGLE
 # ============================================================
 
 st.sidebar.divider()
 
-st.sidebar.caption(
-    "RAG Simulation System | Python + Streamlit + FAISS + Ollama"
-)
+footer_left, footer_right = st.sidebar.columns([6, 1], vertical_alignment="center")
+with footer_left:
+    st.caption("RAG Simulation · FAISS + Ollama")
+with footer_right:
+    st.markdown('<div class="corner-theme-btn">', unsafe_allow_html=True)
+    is_dark = st.session_state.theme_mode == "dark"
+    if st.button(
+        "☀️" if is_dark else "🌙",
+        key="theme_toggle_btn",
+        help="Switch to Light Mode" if is_dark else "Switch to Dark Mode"
+    ):
+        st.session_state.theme_mode = "light" if is_dark else "dark"
+        st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
